@@ -14,6 +14,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 FROM base AS runtime
+# install available security updates for zstd
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade libzstd1 \
+    && rm -rf /var/lib/apt/lists/*
 # Never run containers as root: a process escape would otherwise be root inside
 # the container, which is uncomfortably close to root on the host.
 RUN useradd --create-home --uid 10001 appuser
