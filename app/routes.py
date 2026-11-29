@@ -1,4 +1,5 @@
 import os
+from decimal import Decimal
 
 from flask import Blueprint, current_app, jsonify, request
 
@@ -104,6 +105,41 @@ def delete_expense(expense_id):
         return jsonify({"error": "Expense not found"}), 404
 
     return jsonify({"message": "Expense deleted successfully"}), 200
+
+
+# endpoint to summarize expenses
+@bp.get("/api/expenses/stats")
+def get_expense_stats():
+    expenses = _repo().list()
+    total_amount = Decimal("0.00")
+    by_category = {}
+    by_month = {}
+
+    for expense in expenses:
+        total_amount += expense.amount
+
+        month = expense.date.strftime("%Y-%m")
+
+        for groups, key in (
+            (by_category, expense.category),
+            (by_month, month),
+        ):
+            if key not in groups:
+                groups[key] = {"total_amount": Decimal("0.00"), "count": 0}
+
+            groups[key]["total_amount"] += expense.amount
+            groups[key]["count"] += 1
+
+    for groups in (by_category, by_month):
+        for group in groups.values():
+            group["total_amount"] = format(group["total_amount"], ".2f")
+
+    return jsonify(
+        total_amount=format(total_amount, ".2f"),
+        count=len(expenses),
+        by_category=by_category,
+        by_month=by_month,
+    )
 
 
 # future endpoints to implement:

@@ -1491,3 +1491,38 @@ docker stop expenses-security-check
 
 **Erwartet:** Der Containername wird ausgegeben und der Testcontainer durch
 `--rm` entfernt. Das Image bleibt bestehen.
+
+
+## Woche 10
+
+`test_stats.py`
+
+app/routes.py
+- get_expense_stats()
+
+```bash
+ruff check .
+ruff format --check .
+python -m pytest
+```
+
+```bash
+ruff check --fix app/routes.py
+ruff format app/routes.py tests/test_stats.py
+ruff check .
+ruff format --check .
+```
+```bash
+curl -i http://127.0.0.1:8000/api/expenses/stats
+```
+```bash
+curl -i -X POST http://127.0.0.1:8000/api/expenses \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Statistik-Test","amount":"12.50","date":"2026-11-29","category":"Food"}'
+
+curl -i http://127.0.0.1:8000/api/expenses/stats
+```
+```bash
+curl -i -X DELETE http://127.0.0.1:8000/api/expenses/1
+curl -s http://127.0.0.1:8000/api/expenses/stats
+```
