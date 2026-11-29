@@ -1436,3 +1436,58 @@ python -m pytest --cov=app --cov-report=term-missing
 ```
 
 **Ergebnis:** `All checks passed!`, `45 passed` und `Total coverage: 82.04%`.
+
+
+#### 9 – Sicherheitsupdate im Dockerfile
+
+Der Trivy-Scan des aktualisierten Basisimages meldete einen behebbaren
+HIGH-Fund in `libzstd1` (`CVE-2026-124851`). Die korrigierte Version ist in
+den Debian-Sicherheitsquellen verfügbar. Deshalb wurde in der Runtime-Stage
+des Dockerfiles ergänzt:
+
+```dockerfile
+# install available security updates for zstd
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade libzstd1 \
+    && rm -rf /var/lib/apt/lists/*
+```
+
+**Image erneut bauen und mit Trivy prüfen:**
+
+```bash
+docker build --pull -t expenses:security-check .
+trivy image --severity HIGH,CRITICAL --ignore-unfixed expenses:security-check
+```
+
+**Ergebnis:** Der Build war erfolgreich. Der gefilterte Scan zeigte keine
+HIGH- oder CRITICAL-Funde mit verfügbarer Korrektur.
+
+Den neuen Bericht als Vorher-nachher-Nachweis separat speichern:
+
+```bash
+trivy image --severity HIGH,CRITICAL --ignore-unfixed expenses:security-check 2>&1 | tee monitoring/trivy/scan-expenses-after-update.txt
+```
+
+**Ergebnis:** Der neue Bericht liegt unter
+`monitoring/trivy/scan-expenses-after-update.txt`; der ursprüngliche Bericht
+`monitoring/trivy/scan-expenses.txt` bleibt erhalten.
+
+**Container und Health-Endpunkt prüfen:**
+
+```bash
+docker run --rm -d --name expenses-security-check -p 127.0.0.1:8001:8000 expenses:security-check
+curl -i http://127.0.0.1:8001/health
+```
+
+**Ergebnis:** `HTTP/1.1 200 OK` und
+`{"status":"ok","version":"0.0.0-dev"}`. Die Version ist der Standardwert,
+weil beim Test-Build keine `APP_VERSION` gesetzt wurde.
+
+Den Testcontainer anschliessend stoppen:
+
+```bash
+docker stop expenses-security-check
+```
+
+**Erwartet:** Der Containername wird ausgegeben und der Testcontainer durch
+`--rm` entfernt. Das Image bleibt bestehen.
