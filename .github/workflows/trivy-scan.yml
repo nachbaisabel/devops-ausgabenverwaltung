@@ -39,6 +39,7 @@ jobs:
           format: sarif
           output: trivy-results.sarif
           severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
           # Only fail on issues that actually have a fix available.
           ignore-unfixed: true
           # Non-zero exit fails the job -> this is the gate.
