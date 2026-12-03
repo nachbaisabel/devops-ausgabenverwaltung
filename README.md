@@ -189,7 +189,7 @@ Beträge werden intern als `Decimal`, Datumswerte als `date` verarbeitet.
 | `POST` | `/api/expenses` | Ausgabe mit Titel, Betrag, Kategorie und Datum erfassen; Beschreibung optional |
 | `PUT` | `/api/expenses/<id>` | Ausgabe bearbeiten |
 | `DELETE` | `/api/expenses/<id>` | Ausgabe löschen |
-| `GET` | `/api/expenses/stats` | Geplant: Statistiken & Übersichten |
+| `GET` | `/api/expenses/stats` | Gesamtausgaben und Anzahl sowie Auswertung nach Kategorie und Monat |
 
 ---
 
