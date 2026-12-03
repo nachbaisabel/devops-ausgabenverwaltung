@@ -192,30 +192,19 @@ def update_budget():
         raise ValidationError("Request body must be a JSON object.")
 
     monthly_total = payload.get("monthly_total")
-    categories = payload.get("categories", {})
 
     # validate-function from models.py
     if monthly_total is not None:
         monthly_total = format(validate_amount(monthly_total), ".2f")
 
-    if not isinstance(categories, dict):
-        raise ValidationError("Categories must be a JSON object.")
-
-    # validate each category and its budget amount
-    validated_categories = {}
-    for category, amount in categories.items():
-        valid_category = validate_category(category)
-        valid_amount = validate_amount(amount)
-        validated_categories[valid_category] = format(valid_amount, ".2f")
-
-    budget = _repo().set_budget(monthly_total, validated_categories)
+    budget = _repo().set_budget(monthly_total)
     return jsonify(budget), 200
 
 
 # endpoint to delete budget
 @bp.delete("/api/budget")
 def delete_budget():
-    _repo().set_budget(None, {})
+    _repo().set_budget(None)
 
     return jsonify({"message": "Budget deleted successfully"}), 200
 

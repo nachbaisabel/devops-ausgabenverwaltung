@@ -4,18 +4,183 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ausgabenverwaltung</title>
+    <title>Meine Ausgaben</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
-    <h1>Meine Ausgaben</h1>
+    <div class="page">
+        <header class="page-header">
+            <div>
+                <p class="eyebrow">Mein persönlicher Überblick</p>
+                <h1>Meine Ausgaben</h1>
+            </div>
+        </header>
 
-    <section>
-        <h2>Übersicht</h2>
-        <p>Gesamtausgaben: <span id="total-amount">0.00</span></p>
-        <p>Anzahl Ausgaben: <span id="expense-count">0</span></p>
-    </section>
+        <main>
+            <section class="overview" aria-labelledby="overview-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Dashboard</p>
+                        <h2 id="overview-title">Deine Übersicht</h2>
+                    </div>
 
+                    <!-- time filter -->
+                    <div class="period-filter">
+                        <label for="period-type">Zeitraum</label>
+                        <select id="period-type">
+                            <option value="all">Alle Ausgaben</option>
+                            <option value="year">Jahr</option>
+                            <option value="month">Monat</option>
+                        </select>
+
+                        <input id="period-value" type="month" aria-label="Jahr oder Monat" disabled>
+                    </div>
+                </div>
+
+                <!-- summary cards for expenses and budget -->
+                <div class="summary-grid">
+                    <article class="summary-card">
+                        <div class="card-icon icon-lavender">
+                            <i class="bi bi-wallet2" aria-hidden="true"></i>
+                        </div>
+                        <p class="card-label">Gesamtausgaben</p>
+                        <p class="card-value"><span id="total-amount">0.00</span> €</p>
+                    </article>
+
+                    <article class="summary-card">
+                        <div class="card-icon icon-blue">
+                            <i class="bi bi-receipt" aria-hidden="true"></i>
+                        </div>
+                        <p class="card-label">Anzahl Ausgaben</p>
+                        <p class="card-value" id="expense-count">0</p>
+                    </article>
+
+                    <article class="summary-card">
+                        <div class="card-icon icon-green">
+                            <i class="bi bi-piggy-bank" aria-hidden="true"></i>
+                        </div>
+                        <p class="card-label">Monatliches Budget</p>
+                        <div class="budget-summary">
+                            <div>
+                                <p class="card-detail">Budget</p>
+                                <p class="card-value card-value-small" id="monthly-budget">
+                                    Kein Budget festgelegt
+                                </p>
+                            </div>
+
+                            <div>
+                                <p class="card-detail" id="remaining-label">Restbetrag</p>
+                                <p class="card-value card-value-small" id="budget-remaining"></p>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- monthly budget form -->
+                <form id="budget-form" class="budget-form">
+                    <label for="budget-input">Monatliches Gesamtbudget</label>
+
+                    <div class="budget-controls">
+                        <input type="number" id="budget-input" min="0.01" step="0.01" placeholder="z. B. 700.00"
+                            required>
+                        <button type="button" id="delete-budget" class="action-button action-delete" aria-label="Gesamtbudget löschen" title="Gesamtbudget löschen"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                        <button type="submit">Budget speichern</button>
+                    </div>
+
+                    <p id="budget-message" class="form-message" aria-live="polite"></p>
+                </form>
+            </section>
+
+            <!-- chart -->
+            <div class="content-grid">
+                <section class="panel" aria-labelledby="categories-title">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">Auswertung</p>
+                            <h2 id="categories-title">Ausgaben nach Kategorie</h2>
+                        </div>
+                        <i class="bi bi-pie-chart" aria-hidden="true"></i>
+                    </div>
+
+                    <div class="placeholder">
+                        <div class="chart-container">
+                            <canvas id="category-chart" role="img" aria-label="Ausgaben nach Kategorie"></canvas>
+                        </div>
+                        <ul id="category-legend" class="category-legend"></ul>
+                        <p id="chart-message" class="form-message" aria-live="polite"></p>
+                    </div>
+                </section>
+
+                <section class="panel" aria-labelledby="expenses-title">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">Transaktionen</p>
+                            <h2 id="expenses-title">Meine Ausgaben</h2>
+                        </div>
+                        <i class="bi bi-list-ul" aria-hidden="true"></i>
+                    </div>
+
+                    <!-- list of expenses -->
+                    <ul id="expense-list" class="expense-list"></ul>
+                    <p id="expense-message" class="form-message" aria-live="polite"></p>
+                </section>
+            </div>
+
+            <!-- form to add a new expense -->
+            <section class="panel add-expense" aria-labelledby="add-expense-title">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">Neue Transaktion</p>
+                        <h2 id="add-expense-title">Ausgabe hinzufügen</h2>
+                    </div>
+                    <i class="bi bi-plus-circle" aria-hidden="true"></i>
+                </div>
+
+                <form id="expense-form">
+                    <label for="expense-title">Titel</label>
+                    <input id="expense-title" name="title" maxlength="200" required>
+
+                    <label for="expense-amount">Betrag in €</label>
+                    <input id="expense-amount" name="amount" type="number" min="0.01" step="0.01" required>
+
+                    <label for="expense-date">Datum</label>
+                    <input id="expense-date" name="date" type="date" required>
+
+                    <label for="expense-category">Kategorie</label>
+                    <select id="expense-category" name="category" required>
+                        <option value="">Bitte wählen</option>
+                        <option value="Food">Lebensmittel</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Home">Wohnen</option>
+                        <option value="Entertainment">Unterhaltung</option>
+                        <option value="Shopping">Einkaufen</option>
+                        <option value="Health">Gesundheit</option>
+                        <option value="Insurance">Versicherungen</option>
+                        <option value="Education">Bildung</option>
+                        <option value="Travel">Reisen</option>
+                        <option value="Subscriptions">Abonnements</option>
+                        <option value="Savings">Sparen</option>
+                        <option value="Car">Auto</option>
+                        <option value="Other">Sonstiges</option>
+                    </select>
+
+                    <label for="expense-description">Beschreibung (optional)</label>
+                    <input id="expense-description" name="description">
+
+                    <button type="submit" id="expense-submit">Ausgabe speichern</button>
+                    <button type="button" id="cancel-edit" class="cancel-edit" hidden>Bearbeiten abbrechen</button>
+                    <p id="expense-form-message" class="form-message" aria-live="polite"></p>
+                </form>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- load chart library before the application script -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 

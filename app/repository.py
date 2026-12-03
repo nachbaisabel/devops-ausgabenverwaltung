@@ -25,7 +25,7 @@ class InMemoryExpenseRepository:
     # define methods for repository class, which will be used in routes.py to access the data
     def __init__(self) -> None:
         self._expenses: dict[int, Expense] = {}
-        self._budget = {"monthly_total": None, "categories": {}}
+        self._budget = {"monthly_total": None}
         self._next_id = 1  # next id to assign to a new expense
         self._lock = (
             threading.Lock()
@@ -93,21 +93,12 @@ class InMemoryExpenseRepository:
     # budget configuration
     def get_budget(self) -> dict:
         with self._lock:
-            return {
-                "monthly_total": self._budget["monthly_total"],
-                "categories": self._budget["categories"].copy(),
-            }
+            return self._budget.copy()
 
-    def set_budget(self, monthly_total, categories) -> dict:
+    def set_budget(self, monthly_total) -> dict:
         with self._lock:
-            self._budget = {
-                "monthly_total": monthly_total,
-                "categories": categories.copy(),
-            }
-            return {
-                "monthly_total": self._budget["monthly_total"],
-                "categories": self._budget["categories"].copy(),
-            }
+            self._budget = {"monthly_total": monthly_total}
+            return self._budget.copy()
 
 
 class PostgresExpenseRepository:
@@ -142,8 +133,7 @@ class PostgresExpenseRepository:
                 """
                 CREATE TABLE IF NOT EXISTS budget (
                     id INTEGER PRIMARY KEY CHECK (id = 1),
-                    monthly_total NUMERIC(12,2),
-                    categories JSONB NOT NULL DEFAULT '{}'::jsonb
+                    monthly_total NUMERIC(12,2)
                 )
                 """
             )
@@ -225,41 +215,36 @@ class PostgresExpenseRepository:
     def get_budget(self) -> dict:
         with self._pool.connection() as conn:
             row = conn.execute(
-                "SELECT monthly_total, categories FROM budget WHERE id = 1"
+                "SELECT monthly_total FROM budget WHERE id = 1"
             ).fetchone()
 
         if row is None:
-            return {"monthly_total": None, "categories": {}}
+            return {"monthly_total": None}
 
-        monthly_total, categories = row
+        (monthly_total,) = row
         return {
             "monthly_total": (
                 format(monthly_total, ".2f") if monthly_total is not None else None
             ),
-            "categories": categories,
         }
 
     # create or replace the shared monthly budget
-    def set_budget(self, monthly_total, categories) -> dict:
-        from psycopg.types.json import Jsonb
-
+    def set_budget(self, monthly_total) -> dict:
         with self._pool.connection() as conn:
             row = conn.execute(
                 """
-                INSERT INTO budget (id, monthly_total, categories)
-                VALUES (1, %s, %s)
+                INSERT INTO budget (id, monthly_total)
+                VALUES (1, %s)
                 ON CONFLICT (id) DO UPDATE
-                SET monthly_total = EXCLUDED.monthly_total,
-                    categories = EXCLUDED.categories
-                RETURNING monthly_total, categories
+                SET monthly_total = EXCLUDED.monthly_total
+                RETURNING monthly_total
                 """,
-                (monthly_total, Jsonb(categories)),
+                (monthly_total,),
             ).fetchone()
 
-        saved_total, saved_categories = row
+        (saved_total,) = row
         return {
             "monthly_total": (
                 format(saved_total, ".2f") if saved_total is not None else None
             ),
-            "categories": saved_categories,
         }
