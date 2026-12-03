@@ -1,11 +1,12 @@
 {
     "chat.disableAIFeatures": false,
     "github.copilot.enable": {
-        "*": false,
+        "*": true,
         "plaintext": false,
         "markdown": false,
         "scminput": false,
-        "python": false
+        "python": false,
+        "javascript": true
     },
     "python.terminal.useEnvFile": true
 }

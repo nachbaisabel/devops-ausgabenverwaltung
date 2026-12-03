@@ -10,18 +10,14 @@ Datum zu erfassen und nach Monat und Kategorie auszuwerten.
 Das Semesterprojekt im Modul CDS212 weist eine vollständige DevOps-Kette von der Versionsverwaltung über Tests und Deployment bis zum Monitoring nach. Der fachliche Umfang bleibt bewusst klein.
 
 ---
-### Stand: Woche 8
-
----
-## Geplanter Funktionsumfang (MVP)
+## Funktionsumfang
 
 - Ausgaben mit Titel, Betrag, Kategorie und Datum erfassen; Beschreibung optional.
 - Gespeicherte Ausgaben auflisten, ändern und löschen.
 - Ausgaben nach Kategorie summieren.
-- Ausgaben nach Monat summieren.
-
-Budget-Warnungen bleiben eine mögliche spätere Erweiterung und gehören nicht
-zum MVP. Weitere fachliche Funktionen werden zunächst zurückgestellt.
+- Ausgaben nach Monat und Jahr summieren.
+- Ausgaben und Statistiken in einer Weboberfläche anzeigen.
+- Ein monatliches Gesamtbudget festlegen und den Restbetrag anzeigen.
 
 ---
 ## Schnellstart
@@ -121,7 +117,9 @@ devops-ausgabenverwaltung/
 │   ├── __init__.py       # Erstellt die Flask-App und verbindet die Bausteine
 │   ├── routes.py         # HTTP-Endpunkte: Anfragen annehmen und beantworten
 │   ├── models.py         # Expense-Datenmodell und Validierungsfunktionen
-│   └── repository.py     # Ausgaben speichern, IDs vergeben und Daten abrufen
+│   ├── repository.py     # Ausgaben und Budget speichern und abrufen
+│   ├── static/           # CSS und JavaScript für die Oberfläche
+│   └── templates/        # HTML-Vorlage für die Oberfläche
 ├── kubernetes/           # Kubernetes-Manifeste, Analyse und Nachweise Woche 8
 ├── screenshots/          # Nachweise
 ├── scripts/
@@ -173,23 +171,24 @@ Postgres speichert sie hingegen im benannten Compose-Volume `db-data`.
 Beträge werden intern als `Decimal`, Datumswerte als `date` verarbeitet.
 
 ---
-
 ## Endpunkte
 
-`/health`, `/ready` und die Ausgaben-Endpunkte sind implementiert.
-`/`, `/metrics` und `/api/expenses/stats` sind noch geplant.
+Die folgenden Endpunkte sind implementiert:
 
 | Methode | Pfad | Zweck |
 |---|---|---|
-| `GET` | `/` | Geplant: Einfache HTML-Oberfläche |
+| `GET` | `/` | HTML-Oberfläche |
 | `GET` | `/health` | Liveness mit Versionsausgabe, ohne Datenbankzugriff |
 | `GET` | `/ready` | Readiness: ist die App bereit? Prüft bei konfigurierter Datenbank deren Erreichbarkeit |
-| `GET` | `/metrics` | Geplant: Metriken |
+| `GET` | `/metrics` | Prometheus-Metriken |
 | `GET` | `/api/expenses` | Gespeicherte Ausgaben auflisten |
 | `POST` | `/api/expenses` | Ausgabe mit Titel, Betrag, Kategorie und Datum erfassen; Beschreibung optional |
 | `PUT` | `/api/expenses/<id>` | Ausgabe bearbeiten |
 | `DELETE` | `/api/expenses/<id>` | Ausgabe löschen |
-| `GET` | `/api/expenses/stats` | Gesamtausgaben und Anzahl sowie Auswertung nach Kategorie und Monat |
+| `GET` | `/api/expenses/stats` | Gesamtausgaben und Anzahl sowie Auswertung nach Kategorie, Monat und Jahr |
+| `GET` | `/api/budget` | Monatliches Gesamtbudget lesen |
+| `PUT` | `/api/budget` | Monatliches Gesamtbudget setzen oder ersetzen |
+| `DELETE` | `/api/budget` | Monatliches Gesamtbudget zurücksetzen |
 
 ---
 
@@ -272,7 +271,9 @@ bash scripts/smoke-test.sh https://expenses-dsjj.onrender.com
 Erwartet: `SMOKE TEST PASSED`.
 
 Render verwendet aktuell In-Memory-Speicherung mit einem Worker.
-Ausgaben gehen bei einem Neustart verloren. Nach längerer Inaktivität kann der erste Aufruf wegen eines Cold Starts länger dauern.
+Ausgaben und Budget gehen bei einem Neustart verloren. Die App hat keinen Login;
+eine öffentliche Instanz ist daher nicht für private Finanzdaten geeignet.
+Nach längerer Inaktivität kann der erste Aufruf wegen eines Cold Starts länger dauern.
 
 Einrichtung, Verifikation, Rollback und Troubleshooting:
 [Deployment-Runbook](DEPLOYMENT.md).
@@ -282,18 +283,16 @@ Einrichtung, Verifikation, Rollback und Troubleshooting:
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): GitHub Flow, Commit-Regeln und PR-Selbstprüfung.
 - [DEPLOYMENT.md](DEPLOYMENT.md): Runbook für Installation, Konfiguration, Deployment, Rollback und Troubleshooting.
-
+- [MONITORING.md](MONITORING.md): Metriken, Dashboard und Schwellwerte.
 - [ToDo.md](ToDo.md): Projektfortschritt, Git-Ablauf sowie Start- und Testbefehle von allen Wochen.
 
 Im weiteren Kursverlauf entstehen:
 
 - `docs/architektur.md`: C4-Architekturübersicht und Entscheidungen.
-- `MONITORING.md`: Metriken, Dashboard und Schwellwerte (Woche 9).
 - `docs/adr/`: begründete Architekturentscheidungen.
 - `BEWERTUNG.md`: Selbsteinschätzung vor der Abgabe.
 
 ---
-
 ## Sicherheit und Arbeitsweise
 
 ### Branch-Schutz
@@ -324,7 +323,7 @@ vorhandene Git-/VS-Code-Anmeldung; ein SSH-Schlüssel ist dafür nicht erforderl
 Zugangsdaten werden nicht im Repository gespeichert.
 
 **Eingesetzte KI-Werkzeuge:**
-- Codex zur Erklärung und Zusammenfassung der Kursunterlagen, zur Lernplanung sowie als Formulierungshilfe und zur Anpassung von `README.md` und `CONTRIBUTING.md`; ausserdem Unterstützung bei der Fehlersuche und Code-Validierung.
+- Codex zur Erklärung und Zusammenfassung der Kursunterlagen, zur Lernplanung sowie als Formulierungshilfe und zur Anpassung von `README.md` und `CONTRIBUTING.md`; ausserdem Unterstützung bei der Fehlersuche und Code-Validierung; und zum Feinschliff des Frontends.
 - GitHub Copilot für Codevervollständigungen und Vorschläge für einzelne Zeilen und Funktionen. Übernommene Vorschläge werden geprüft und angepasst.
 
 **Vorlagen:**

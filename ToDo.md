@@ -13,10 +13,10 @@ Mein Kurs: **CDS212 – DevOps** · Mein Projekt: **Ausgabenverwaltung**
 - [x] Woche 6
 - [x] Woche 7
 - [x] Woche 8
-- [ ] Woche 9
+- [x] Woche 9
 - [ ] Woche 10
 
-**Aktuell: Woche 9 – Monitoring, Logging und DevSecOps.**
+**Aktuell: Woche 10 – Abschlussprojekt und Abgabe.**
 
 
 
@@ -27,10 +27,10 @@ Mein Kurs: **CDS212 – DevOps** · Mein Projekt: **Ausgabenverwaltung**
 ---
 ## Offene ToDos aller Wochen
 
-### Spätere ToDos:
-- [ ] einfaches HTML-Frontend: `GET` `/`
+### Projektfunktionen:
+- [x] einfaches HTML-Frontend: `GET` `/`
 - [x] API-Metriken ergänzen: `GET` `/metrics`
-- [ ] API Statistiken ergänzen: `GET` `/api/expenses/stats` 
+- [x] API Statistiken ergänzen: `GET` `/api/expenses/stats`
 
 ### Noch offen W6
 
@@ -1252,7 +1252,7 @@ Deployments auf Render und in kind bleiben davon getrennt.
   ausführen und das erwartete Fehlschlagen bei HIGH-Funden prüfen.
 - [x] Artefakte, Logs und Screenshots auf Secrets geprüft; keine `.trivyignore` verwendet.
 - [x] README ergänzt; Ruff, Formatierung und Pytest erfolgreich (`45 passed`, 82,04 % Coverage).
-- [ ] Commit, Push, PR/Merge und GitHub-Lauf `trivy-scan` prüfen.
+- [x] PR/Merge und GitHub-Lauf `trivy-scan` prüfen; den anschliessenden Security-Fix mit grünen Checks integrieren.
 
 
 ### Durchgeführter Ablauf und Befehle
@@ -1495,11 +1495,28 @@ docker stop expenses-security-check
 
 ## Woche 10
 
+### Bisher erledigt
+
+- [x] Statistik-API und Tests für Gesamtwerte, Kategorien, Monate und Jahre ergänzen.
+- [x] Monatliches Gesamtbudget mit API und PostgreSQL-Speicherung ergänzen; Speichern, Neustart und Zurücksetzen lokal prüfen.
+- [x] Frontend mit Übersicht, Zeitfilter, Kategorie-Diagramm und Ausgabenverwaltung erstellen.
+- [x] README an den aktuellen Funktionsumfang und die Endpunkte anpassen.
+
+### Noch offen
+
+- [ ] Aktuelle Frontend- und Budgetänderungen vollständig testen und per PR integrieren.
+- [ ] Abnahme-Checkliste und Anforderungen aus Woche 10 mit dem Projekt abgleichen.
+- [ ] Architekturübersicht, ADRs, Runbooks und Selbsteinschätzung auf Vollständigkeit prüfen.
+- [ ] Reproduzierbarkeit mit einem frischen Klon und die KI-Deklaration prüfen.
+- [ ] Abschluss mit Tag und Release vorbereiten.
+
+### Notizen und durchgeführte Befehle
+
 `test_stats.py`
 `test_budget.py`
 
 app/routes.py
-- get_expense_stats() --> Ausgaben nach Kategorie und Monat gruppieren
+- get_expense_stats() --> Ausgaben nach Kategorie, Monat und Jahr gruppieren
 - @bp.get("/") --> fürs Frontend
 - @bp.get/put/delete("/api/budget")
 
