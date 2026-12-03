@@ -4,7 +4,8 @@
         "*": false,
         "plaintext": false,
         "markdown": false,
-        "scminput": false
+        "scminput": false,
+        "python": false
     },
     "python.terminal.useEnvFile": true
 }

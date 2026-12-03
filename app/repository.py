@@ -25,6 +25,7 @@ class InMemoryExpenseRepository:
     # define methods for repository class, which will be used in routes.py to access the data
     def __init__(self) -> None:
         self._expenses: dict[int, Expense] = {}
+        self._budget = {"monthly_total": None, "categories": {}}
         self._next_id = 1  # next id to assign to a new expense
         self._lock = (
             threading.Lock()
@@ -89,6 +90,25 @@ class InMemoryExpenseRepository:
     def healthy(self) -> bool:
         return True
 
+    # budget configuration
+    def get_budget(self) -> dict:
+        with self._lock:
+            return {
+                "monthly_total": self._budget["monthly_total"],
+                "categories": self._budget["categories"].copy(),
+            }
+
+    def set_budget(self, monthly_total, categories) -> dict:
+        with self._lock:
+            self._budget = {
+                "monthly_total": monthly_total,
+                "categories": categories.copy(),
+            }
+            return {
+                "monthly_total": self._budget["monthly_total"],
+                "categories": self._budget["categories"].copy(),
+            }
+
 
 class PostgresExpenseRepository:
     """Postgres backend, used from week 4 onwards via Docker Compose."""
@@ -114,6 +134,16 @@ class PostgresExpenseRepository:
                     date DATE NOT NULL,
                     category  TEXT NOT NULL,
                     description TEXT NOT NULL DEFAULT ''
+                )
+                """
+            )
+            # create one row for the shared monthly budget
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS budget (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    monthly_total NUMERIC(12,2),
+                    categories JSONB NOT NULL DEFAULT '{}'::jsonb
                 )
                 """
             )
@@ -191,5 +221,45 @@ class PostgresExpenseRepository:
             log.exception("database health check failed")
             return False
 
+    # read the shared monthly budget
+    def get_budget(self) -> dict:
+        with self._pool.connection() as conn:
+            row = conn.execute(
+                "SELECT monthly_total, categories FROM budget WHERE id = 1"
+            ).fetchone()
 
-# def create_repository(config: Config) -> ExpenseRepository:
+        if row is None:
+            return {"monthly_total": None, "categories": {}}
+
+        monthly_total, categories = row
+        return {
+            "monthly_total": (
+                format(monthly_total, ".2f") if monthly_total is not None else None
+            ),
+            "categories": categories,
+        }
+
+    # create or replace the shared monthly budget
+    def set_budget(self, monthly_total, categories) -> dict:
+        from psycopg.types.json import Jsonb
+
+        with self._pool.connection() as conn:
+            row = conn.execute(
+                """
+                INSERT INTO budget (id, monthly_total, categories)
+                VALUES (1, %s, %s)
+                ON CONFLICT (id) DO UPDATE
+                SET monthly_total = EXCLUDED.monthly_total,
+                    categories = EXCLUDED.categories
+                RETURNING monthly_total, categories
+                """,
+                (monthly_total, Jsonb(categories)),
+            ).fetchone()
+
+        saved_total, saved_categories = row
+        return {
+            "monthly_total": (
+                format(saved_total, ".2f") if saved_total is not None else None
+            ),
+            "categories": saved_categories,
+        }

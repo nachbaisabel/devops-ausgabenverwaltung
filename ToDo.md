@@ -1496,9 +1496,16 @@ docker stop expenses-security-check
 ## Woche 10
 
 `test_stats.py`
+`test_budget.py`
 
 app/routes.py
-- get_expense_stats()
+- get_expense_stats() --> Ausgaben nach Kategorie und Monat gruppieren
+- @bp.get("/") --> fürs Frontend
+- @bp.get/put/delete("/api/budget")
+
+app/repository.py
+- Funktionen für Budget hinzufügen
+- InMemoryExpenseRepository & PostgresExpenseRepository
 
 ```bash
 ruff check .
